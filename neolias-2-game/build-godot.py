@@ -41,7 +41,7 @@ print('Godot 4.8 web ready',[(p.name,p.stat().st_size) for p in out.iterdir()])
 import json, base64, zlib
 lab=out/'atelier'
 lab.mkdir(exist_ok=True)
-lab_slug='atelier-ceaeb5fa'
+lab_slug='atelier-1fa92328'
 recipe=json.loads(zlib.decompress(base64.b64decode(Path('atelier.delta').read_bytes())))
 with pack.open('rb') as base, (lab/(lab_slug+'.pck')).open('wb') as target:
     check=hashlib.sha256()
@@ -54,11 +54,11 @@ with pack.open('rb') as base, (lab/(lab_slug+'.pck')).open('wb') as target:
             segment=base.read(length)
         target.write(segment)
         check.update(segment)
-    if check.hexdigest()!='ceaeb5facc929cdb4793cd4763bb3d7b4977aff6a9f88f33b58fd7cf7cbf5809':
+    if check.hexdigest()!='1fa9232820abd6b2f90515049e2da9923a50e59bda69614ef9287ae518277ebf':
         raise ValueError('Atelier PCK mismatch')
 for file in list(out.glob(slug+'.*')):
     if file.name.endswith(('.js','.wasm')):
         shutil.copyfile(file,lab/file.name.replace(slug,lab_slug,1))
-lab_html=Path('atelier.html').read_text().replace('PACK_BYTES','82215316').replace('WASM_BYTES',str(wasm.stat().st_size)).replace('GAME_SLUG',lab_slug)
+lab_html=Path('atelier.html').read_text().replace('PACK_BYTES','82218080').replace('WASM_BYTES',str(wasm.stat().st_size)).replace('GAME_SLUG',lab_slug)
 (lab/'index.html').write_text(lab_html)
 print('Atelier verified',check.hexdigest())
