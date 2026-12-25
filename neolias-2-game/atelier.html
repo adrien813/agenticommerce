@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#06172b"><title>Néolias 2 — Atelier</title>
+<style>
+*{box-sizing:border-box}body,html,canvas{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;background:#06172b}canvas{display:block;outline:none}
+main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#194566,#06172b 72%);color:#fff3d4}main[hidden]{display:none}
+h1{font: bold clamp(42px,8vw,84px) Georgia,serif;margin:0}h2{font:normal clamp(17px,3vw,26px) Georgia,serif;color:#f7ce80;margin:6px 0 24px}progress{accent-color:#ffc86d;width:100%;height:10px}p,button{font:16px system-ui}button{border:none;border-radius:8px;padding:12px 30px;background:#ffda91;color:#081929;margin:auto}
+#turn{display:none}@media(orientation:portrait){#turn{display:block;position:fixed;bottom:4%;left:0;right:0;text-align:center;color:#ffe9b7;pointer-events:none;font:15px system-ui}} 
+</style></head>
+<body><canvas id="canvas" tabindex="0" aria-label="Néolias 2"></canvas>
+<main id="intro"><h1>Néolias 2</h1><h2>Atelier · Salles 1 à 10</h2><progress id="bar" max="1"></progress><p id="status" role="status">Ouverture de l’Atelier…</p><button hidden id="retry" onclick="location.reload()">Réessayer</button></main><div id="turn">Tourne ton écran pour jouer en paysage.</div>
+<script src="GAME_SLUG.js"></script><script>
+const el=id=>document.getElementById(id);
+function fail(err){console.error(err);el('intro').hidden=false;el('bar').hidden=true;el('status').textContent='Le chargement a échoué. Vérifie ta connexion et la prise en charge de WebGL 2.';el('retry').hidden=false}
+try{
+const game=new Engine({executable:'GAME_SLUG',canvas:el('canvas'),canvasResizePolicy:2,focusCanvas:true,ensureCrossOriginIsolationHeaders:false,fileSizes:{'GAME_SLUG.pck':PACK_BYTES,'GAME_SLUG.wasm':WASM_BYTES},onProgress:(n,t)=>{if(t>0){el('bar').value=n/t;el('status').textContent=n>=t?'Ouverture de l’Atelier…':'Chargement de l’Atelier · '+Math.floor(100*n/t)+' %'}}});
+game.startGame().then(()=>{el('intro').hidden=true;el('canvas').focus()}).catch(fail);
+}catch(e){fail(e)}
+</script></body></html>
