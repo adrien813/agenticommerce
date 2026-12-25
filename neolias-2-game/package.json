@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": {"build": "node build.mjs && node checks.mjs"},
-  "dependencies": {"three": "0.170.0"}
+  "scripts": {
+    "build": "python3 build-godot.py"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
 }
