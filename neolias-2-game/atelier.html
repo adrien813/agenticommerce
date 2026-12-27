@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#06172b"><title>Néolias 2 — Atelier v0.18.0</title>
+<html lang="fr"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#06172b"><title>Néolias 2 — Atelier v0.18.1</title>
 <style>
 *{box-sizing:border-box}body,html,canvas{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;background:#06172b}canvas{display:block;outline:none}
 main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#194566,#06172b 72%);color:#fff3d4}main[hidden]{display:none}
@@ -7,7 +7,7 @@ h1{font: bold clamp(42px,8vw,84px) Georgia,serif;margin:0}h2{font:normal clamp(1
 #turn{display:none}@media(orientation:portrait){#turn{display:block;position:fixed;bottom:4%;left:0;right:0;text-align:center;color:#ffe9b7;pointer-events:none;font:15px system-ui}} 
 </style></head>
 <body><canvas id="canvas" tabindex="0" aria-label="Néolias 2"></canvas>
-<main id="intro"><h1>Néolias 2</h1><h2>Atelier · 15 salles et épilogue · v0.18.0</h2><progress id="bar" max="1"></progress><p id="status" role="status">Ouverture de l’Atelier…</p><button hidden id="retry" onclick="location.reload()">Réessayer</button></main><div id="turn">Tourne ton écran pour jouer en paysage.</div>
+<main id="intro"><h1>Néolias 2</h1><h2>Atelier · 15 salles et épilogue · v0.18.1</h2><progress id="bar" max="1"></progress><p id="status" role="status">Ouverture de l’Atelier…</p><button hidden id="retry" onclick="location.reload()">Réessayer</button></main><div id="turn">Tourne ton écran pour jouer en paysage.</div>
 <script src="GAME_SLUG.js"></script><script>
 const el=id=>document.getElementById(id);
 function fail(err){console.error(err);el('intro').hidden=false;el('bar').hidden=true;el('status').textContent='Le chargement a échoué. Vérifie ta connexion et la prise en charge de WebGL 2.';el('retry').hidden=false}
