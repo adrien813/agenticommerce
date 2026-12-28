@@ -1,18 +1,99 @@
 <!doctype html>
-<html lang="fr"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#06172b"><title>Néolias 2 — Atelier v0.18.1</title>
+<html lang="fr"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#06172b"><title>Néolias 2 — Atelier · 15 salles et épilogue · vGAME_VERSION</title>
 <style>
 *{box-sizing:border-box}body,html,canvas{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;background:#06172b}canvas{display:block;outline:none}
 main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#194566,#06172b 72%);color:#fff3d4}main[hidden]{display:none}
 h1{font: bold clamp(42px,8vw,84px) Georgia,serif;margin:0}h2{font:normal clamp(17px,3vw,26px) Georgia,serif;color:#f7ce80;margin:6px 0 24px}progress{accent-color:#ffc86d;width:100%;height:10px}p,button{font:16px system-ui}button{border:none;border-radius:8px;padding:12px 30px;background:#ffda91;color:#081929;margin:auto}
 #turn{display:none}@media(orientation:portrait){#turn{display:block;position:fixed;bottom:4%;left:0;right:0;text-align:center;color:#ffe9b7;pointer-events:none;font:15px system-ui}} 
+small{color:#e3ddc6;margin:-12px 0 18px;font:14px system-ui}
+#status{max-width:min(83vw,36rem);margin-inline:auto}
+#turn{display:none}
+@media (orientation:portrait){body.started #turn{display:block}}
+#touch{display:none}
+@media (pointer:coarse){
+ body.started #touch{display:flex;align-items:center;gap:6px;position:fixed;left:max(5px,env(safe-area-inset-left));bottom:max(5px,env(safe-area-inset-bottom))}
+ #touch button{color:#ffda91;background:#071c36e8;border:1px solid #ffda9199;padding:8px 11px;font:14px system-ui;min-height:36px}
+ #touch button[aria-expanded=false]{opacity:.64}
+ #touch div:not([hidden]){display:flex;gap:5px}
+}
 </style></head>
-<body><canvas id="canvas" tabindex="0" aria-label="Néolias 2"></canvas>
-<main id="intro"><h1>Néolias 2</h1><h2>Atelier · 15 salles et épilogue · v0.18.1</h2><progress id="bar" max="1"></progress><p id="status" role="status">Ouverture de l’Atelier…</p><button hidden id="retry" onclick="location.reload()">Réessayer</button></main><div id="turn">Tourne ton écran pour jouer en paysage.</div>
-<script src="GAME_SLUG.js"></script><script>
+<body><canvas id="canvas" oncontextmenu="return false" tabindex="0" aria-label="Néolias 2"></canvas>
+<main id="intro"><h1>Néolias 2</h1><h2>Atelier · 15 salles et épilogue</h2><small>vGAME_VERSION</small><progress id="bar" aria-label="Chargement" max="1"></progress><p id="status" role="status">Ouverture de l’Atelier…</p><button hidden id="retry" onclick="location.reload()">Réessayer</button></main><div id="turn">Tourne ton écran pour jouer en paysage.</div>
+<nav id="touch" aria-label="Commandes tactiles">
+<button id="keys" aria-label="Afficher les commandes" aria-controls="actions" aria-expanded="false">•••</button>
+<div id="actions" hidden><button data-code="KeyC">Observer</button><button data-code="KeyI">Carnet</button><button data-code="Space">Agir</button><button data-code="Escape">Échap</button></div>
+</nav>
+<script src="ENGINE_SLUG.js"></script>
+<script>
+'use strict';
 const el=id=>document.getElementById(id);
-function fail(err){console.error(err);el('intro').hidden=false;el('bar').hidden=true;el('status').textContent='Le chargement a échoué. Vérifie ta connexion et la prise en charge de WebGL 2.';el('retry').hidden=false}
-try{
-const game=new Engine({executable:'GAME_SLUG',canvas:el('canvas'),canvasResizePolicy:2,focusCanvas:true,ensureCrossOriginIsolationHeaders:false,fileSizes:{'GAME_SLUG.pck':PACK_BYTES,'GAME_SLUG.wasm':WASM_BYTES},onProgress:(n,t)=>{if(t>0){el('bar').value=n/t;el('status').textContent=n>=t?'Ouverture de l’Atelier…':'Chargement de l’Atelier · '+Math.floor(100*n/t)+' %'}}});
-game.startGame().then(()=>{el('intro').hidden=true;el('canvas').focus()}).catch(fail);
-}catch(e){fail(e)}
+const canvas=el('canvas');
+let stalled, failed=false;
+function fail(error, notice){
+  console.error(error);
+  failed=true;
+  clearTimeout(stalled);
+  document.body.classList.remove('started');
+  el('intro').hidden=false;
+  el('bar').hidden=true;
+  el('status').textContent=notice || (navigator.onLine===false ?
+    'Connexion interrompue. Reconnecte-toi puis réessaie.' :
+    'Le jeu n’a pas pu démarrer. Vérifie la connexion et la prise en charge de WebGL 2.');
+  el('retry').hidden=false;
+}
+function watchdog(){
+  clearTimeout(stalled);
+  stalled=setTimeout(()=>{
+    el('status').textContent='Le chargement prend plus longtemps que prévu…';
+    el('retry').hidden=false;
+  },45000);
+}
+function toggleKeys(show){
+  el('actions').hidden=!show;
+  el('keys').setAttribute('aria-expanded',String(show));
+}
+el('keys').onclick=()=>toggleKeys(el('actions').hidden);
+canvas.addEventListener('pointerdown',()=>toggleKeys(false));
+el('actions').onclick=event=>{
+  const code=event.target.dataset.code;
+  if(!code) return;
+  toggleKeys(false);
+  canvas.focus();
+  const key={KeyC:'c',KeyI:'i',Space:' ',Escape:'Escape'}[code];
+  for(const type of ['keydown','keyup']) canvas.dispatchEvent(new KeyboardEvent(type,{code,key,bubbles:true,cancelable:true}));
+};
+canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  fail('WebGL', 'L’affichage a été interrompu. Relance le jeu pour reprendre ta dernière sauvegarde.');
+});
+async function launch(){
+  watchdog();
+  if(typeof Engine==='undefined')throw Error('Moteur indisponible');
+  if(typeof WebAssembly==='undefined'||typeof WebGL2RenderingContext==='undefined'){
+    fail('WebGL 2 / WASM','Ce navigateur doit prendre en charge WebGL 2 et WebAssembly. Active l’accélération graphique ou utilise un autre navigateur.');
+    return;
+  }
+  const game=new Engine({
+    executable:'ENGINE_SLUG',mainPack:'PACK_NAME',canvas,canvasResizePolicy:2,
+    focusCanvas:true,ensureCrossOriginIsolationHeaders:false,persistentPaths:['/userfs'],
+    fileSizes:{'PACK_NAME':PACK_BYTES,'ENGINE_SLUG.wasm':WASM_BYTES},
+    onProgress:(n,t)=>{
+      if(failed||el('intro').hidden) return;
+      if(n>0&&n!==el('bar').dataset.last*1){watchdog();el('bar').dataset.last=n;}
+      if(t>0){
+        el('bar').value=Math.min(1,n/t);
+        el('status').textContent=n>=t?'Ouverture du temple…':'Chargement du jeu · '+Math.floor(100*n/t)+' %';
+      }
+    },
+    onExit:()=>fail('Moteur arrêté','Le jeu s’est arrêté. Relance-le pour retrouver ta dernière sauvegarde.')
+  });
+  await game.startGame();
+  clearTimeout(stalled);
+  if(!failed){
+    el('intro').hidden=true;
+    document.body.classList.add('started');
+    canvas.focus();
+  }
+}
+launch().catch(error=>fail(error));
 </script></body></html>

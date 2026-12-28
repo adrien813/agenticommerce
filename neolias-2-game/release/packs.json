@@ -1,0 +1,19 @@
+{
+  "version": "1.0.2",
+  "public": {
+    "parts": [
+      "public102-0.bin",
+      "public102-1.bin"
+    ],
+    "size": 47427088,
+    "sha256": "6f4f26aef42251f021d26e7e0280ea1644878c4df0855116d2bae232bbae6446"
+  },
+  "atelier": {
+    "parts": [
+      "atelier102-0.bin"
+    ],
+    "size": 47427136,
+    "sha256": "b37a18550618e5f4454249fab5c6b6ec770093280e477ad6f2d7cd1b4ea9ba70"
+  },
+  "source": "8b41f38f08cb80cc0be58f6091d8f897905e8d4f"
+}
