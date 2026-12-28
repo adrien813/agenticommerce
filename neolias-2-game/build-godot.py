@@ -70,3 +70,10 @@ def publish(folder, profile, template, pack):
 publish(out,'public','player.html',public)
 publish(out/'atelier','atelier','atelier.html',atelier)
 print('Godot 4.8',slug,wasm.stat().st_size,'source',config['source'])
+
+# Les données du joueur vivent dans IndexedDB, hors du cache des fichiers du jeu.
+assets=['/'+path.relative_to(out).as_posix() for path in out.glob(slug+'.*')]
+assets+=['/public-'+config['public']['sha256'][:12]+'.pck',
+         '/atelier/atelier-'+config['atelier']['sha256'][:12]+'.pck']
+worker=Path('cache-jeu.js').read_text(encoding='utf-8')
+(out/'cache-jeu.js').write_text(worker.replace('ASSET_PATHS',json.dumps(sorted(assets))),encoding='utf-8')

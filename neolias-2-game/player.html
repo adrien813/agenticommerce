@@ -66,6 +66,17 @@ canvas.addEventListener('webglcontextlost',event=>{
   event.preventDefault();
   fail('WebGL', 'L’affichage a été interrompu. Relance le jeu pour reprendre ta dernière sauvegarde.');
 });
+async function prepareCache(){
+  if(!('serviceWorker' in navigator))return;
+  try {
+    await navigator.serviceWorker.register('/cache-jeu.js',{scope:'/',updateViaCache:'none'});
+    if(navigator.serviceWorker.controller)return;
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller){
+      await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+    }
+  } catch { /* La protection de la vie privée peut interdire le cache. */ }
+}
 async function launch(){
   watchdog();
   if(typeof Engine==='undefined')throw Error('Moteur indisponible');
@@ -73,7 +84,10 @@ async function launch(){
     fail('WebGL 2 / WASM','Ce navigateur doit prendre en charge WebGL 2 et WebAssembly. Active l’accélération graphique ou utilise un autre navigateur.');
     return;
   }
+  await Promise.race([prepareCache(),new Promise(resolve=>setTimeout(resolve,1800))]);
+  const test=new URLSearchParams(location.search).get('recette')==='1';
   const game=new Engine({
+    args:test?['--','--essai-web']:[],
     executable:'ENGINE_SLUG',mainPack:'PACK_NAME',canvas,canvasResizePolicy:2,
     focusCanvas:true,ensureCrossOriginIsolationHeaders:false,persistentPaths:['/userfs'],
     fileSizes:{'PACK_NAME':PACK_BYTES,'ENGINE_SLUG.wasm':WASM_BYTES},
