@@ -59,6 +59,7 @@ def publish(folder, profile, template, pack):
     (folder/pack_file).write_bytes(pack)
     page=Path(template).read_text(encoding='utf-8')
     for key,value in {
+        'SCREEN_WIDGET':Path('ecran.html').read_text(encoding='utf-8'),
         'ENGINE_SLUG':'/'+slug,'PACK_NAME':pack_file,'GAME_VERSION':config['version'],
         'WASM_BYTES':wasm.stat().st_size,'PACK_BYTES':len(pack)
     }.items():

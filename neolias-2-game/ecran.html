@@ -1,0 +1,84 @@
+<style>
+#expand {
+ position:fixed; z-index:2; top:max(10px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right));
+ min-height:46px; min-width:46px; padding:0 16px; border-radius:12px;
+ background:#ffda91; color:#071c36; border:1px solid #fff0c1; box-shadow:0 3px 14px #03142b66;
+ font:650 16px system-ui; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+#expand:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px}
+#expand:active{background:#ffbf65}
+#expand.compact,#expand[aria-pressed=true]{padding:0 10px;color:#ffe4ac;background:#081c36ea;border-color:#ffd992b3}
+#expand.compact span{display:none}
+#expand svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#screen-help{z-index:3;position:fixed;top:max(66px,calc(env(safe-area-inset-top) + 56px));right:max(12px,env(safe-area-inset-right));width:min(360px,90vw);border:1px solid #f7ce80;border-radius:12px;padding:14px;background:#071c36;color:#fff3d4;box-shadow:0 6px 20px #0006}
+#screen-help p{margin:0 0 12px;line-height:1.35}
+#screen-help button{padding:10px 24px;font-weight:600}
+@media (max-height:360px) {main{padding-top:56px}h1{font-size:38px}h2{margin-bottom:14px}small{margin:0 0 10px}}
+</style>
+<button id="expand" type="button" aria-label="Plein écran" aria-pressed="false" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path id="corners" d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
+<span id="expand-label">Plein écran</span></button>
+<aside id="screen-help" hidden><p id="screen-note" role="status"></p><button id="dismiss" type="button">Fermer</button></aside>
+<script>
+'use strict';
+window.neoliasScreen=(()=>{
+  const root=document.documentElement;
+  const byId=id=>document.getElementById(id);
+  const button=byId('expand'), help=byId('screen-help'), canvas=byId('canvas');
+  const query=new URLSearchParams(location.search);
+  const simulate=query.get('recette')==='1' && query.get('tactile')==='1';
+  const touch=simulate || matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints>0 && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      navigator.platform==='MacIntel' || matchMedia('(hover: none)').matches));
+  const standalone=matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+  const active=()=>Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  const corners=byId('corners'), enter=corners.getAttribute('d');
+  let page='loading', pending=false;
+  function refresh(){
+    const full=active();
+    const label=full?'Quitter le plein écran':'Plein écran';
+    button.hidden=!touch || standalone || page==='play' || (page==='intro' && full);
+    button.classList.toggle('compact',page==='intro' || (page==='lab' && full));
+    button.setAttribute('aria-pressed',String(full));
+    button.setAttribute('aria-label',label);
+    byId('expand-label').textContent=label;
+    corners.setAttribute('d',full?'M9 3V9H3 M15 3V9H21 M21 15H15V21 M3 15H9V21':enter);
+  }
+  function explain(){
+    byId('screen-note').textContent=standalone ?
+      'Le jeu est déjà ouvert en mode application.' :
+      /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && touch) ?
+      'Si le plein écran est bloqué, ouvre le jeu dans Safari. Dans Partager, choisis Sur l’écran d’accueil puis ouvre le jeu depuis son icône.' :
+      'Le navigateur a bloqué le plein écran. Ouvre le jeu dans un onglet à part ou tourne ton téléphone en paysage.';
+    help.hidden=false;
+  }
+  async function toggle(){
+    if(pending) return;
+    help.hidden=true;
+    pending=true;
+    try{
+      if(active()){
+        const exit=document.exitFullscreen || document.webkitExitFullscreen;
+        await exit.call(document);
+      }else{
+        const request=root.requestFullscreen || root.webkitRequestFullscreen;
+        if(!request || standalone){explain();return;}
+        await request.call(root,{navigationUI:'hide'});
+        if(touch && active() && screen.orientation?.lock){
+          try { await screen.orientation.lock('landscape'); } catch { /* Rotation manuelle. */ }
+        }
+      }
+    }catch{explain();}
+    finally{
+      pending=false;
+      refresh();
+      if(help.hidden) canvas.focus({preventScroll:true});
+    }
+  }
+  button.addEventListener('click',toggle);
+  byId('dismiss').addEventListener('click',()=>{help.hidden=true;canvas.focus({preventScroll:true});});
+  for(const name of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(name,refresh);
+  refresh();
+  return {touch, get full(){return active() || standalone;},toggle,showPage(next){page=next;refresh();}};
+})();
+</script>

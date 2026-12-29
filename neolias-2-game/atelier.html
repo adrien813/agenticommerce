@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#06172b"><title>Néolias 2 — Atelier · 15 salles et épilogue · vGAME_VERSION</title>
+<html lang="fr"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#06172b"><title>Néolias 2 — Atelier · 15 salles et épilogue · vGAME_VERSION</title>
 <style>
 *{box-sizing:border-box}body,html,canvas{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;background:#06172b}canvas{display:block;outline:none}
 main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#194566,#06172b 72%);color:#fff3d4}main[hidden]{display:none}
@@ -9,20 +9,10 @@ small{color:#e3ddc6;margin:-12px 0 18px;font:14px system-ui}
 #status{max-width:min(83vw,36rem);margin-inline:auto}
 #turn{display:none}
 @media (orientation:portrait){body.started #turn{display:block}}
-#touch{display:none}
-@media (pointer:coarse){
- body.started #touch{display:flex;align-items:center;gap:6px;position:fixed;left:max(5px,env(safe-area-inset-left));bottom:max(5px,env(safe-area-inset-bottom))}
- #touch button{color:#ffda91;background:#071c36e8;border:1px solid #ffda9199;padding:8px 11px;font:14px system-ui;min-height:36px}
- #touch button[aria-expanded=false]{opacity:.64}
- #touch div:not([hidden]){display:flex;gap:5px}
-}
 </style></head>
 <body><canvas id="canvas" oncontextmenu="return false" tabindex="0" aria-label="Néolias 2"></canvas>
 <main id="intro"><h1>Néolias 2</h1><h2>Atelier · 15 salles et épilogue</h2><small>vGAME_VERSION</small><progress id="bar" aria-label="Chargement" max="1"></progress><p id="status" role="status">Ouverture de l’Atelier…</p><button hidden id="retry" onclick="location.reload()">Réessayer</button></main><div id="turn">Tourne ton écran pour jouer en paysage.</div>
-<nav id="touch" aria-label="Commandes tactiles">
-<button id="keys" aria-label="Afficher les commandes" aria-controls="actions" aria-expanded="false">•••</button>
-<div id="actions" hidden><button data-code="KeyC">Observer</button><button data-code="KeyI">Carnet</button><button data-code="Space">Agir</button><button data-code="Escape">Échap</button></div>
-</nav>
+SCREEN_WIDGET
 <script src="ENGINE_SLUG.js"></script>
 <script>
 'use strict';
@@ -48,20 +38,6 @@ function watchdog(){
     el('retry').hidden=false;
   },45000);
 }
-function toggleKeys(show){
-  el('actions').hidden=!show;
-  el('keys').setAttribute('aria-expanded',String(show));
-}
-el('keys').onclick=()=>toggleKeys(el('actions').hidden);
-canvas.addEventListener('pointerdown',()=>toggleKeys(false));
-el('actions').onclick=event=>{
-  const code=event.target.dataset.code;
-  if(!code) return;
-  toggleKeys(false);
-  canvas.focus();
-  const key={KeyC:'c',KeyI:'i',Space:' ',Escape:'Escape'}[code];
-  for(const type of ['keydown','keyup']) canvas.dispatchEvent(new KeyboardEvent(type,{code,key,bubbles:true,cancelable:true}));
-};
 canvas.addEventListener('webglcontextlost',event=>{
   event.preventDefault();
   fail('WebGL', 'L’affichage a été interrompu. Relance le jeu pour reprendre ta dernière sauvegarde.');
@@ -86,8 +62,11 @@ async function launch(){
   }
   await Promise.race([prepareCache(),new Promise(resolve=>setTimeout(resolve,1800))]);
   const test=new URLSearchParams(location.search).get('recette')==='1';
+  const flags=[];
+  if(test) flags.push('--essai-web');
+  if(window.neoliasScreen.touch) flags.push('--tactile');
   const game=new Engine({
-    args:test?['--','--essai-web']:[],
+    args:flags.length?['--',...flags]:[],
     executable:'ENGINE_SLUG',mainPack:'PACK_NAME',canvas,canvasResizePolicy:2,
     focusCanvas:true,ensureCrossOriginIsolationHeaders:false,persistentPaths:['/userfs'],
     fileSizes:{'PACK_NAME':PACK_BYTES,'ENGINE_SLUG.wasm':WASM_BYTES},
