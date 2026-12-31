@@ -22,13 +22,14 @@ let stalled, failed=false;
 function fail(error, notice){
   console.error(error);
   failed=true;
+  window.neoliasAudio.stop();
   clearTimeout(stalled);
   document.body.classList.remove('started');
   el('intro').hidden=false;
   el('bar').hidden=true;
   el('status').textContent=notice || (navigator.onLine===false ?
     'Connexion interrompue. Reconnecte-toi puis réessaie.' :
-    'Le jeu n’a pas pu démarrer. Vérifie la connexion et la prise en charge de WebGL 2.');
+    'Le chargement du jeu a échoué. Vérifie ta connexion puis réessaie.');
   el('retry').hidden=false;
 }
 function watchdog(){
@@ -80,7 +81,7 @@ async function launch(){
     },
     onExit:()=>fail('Moteur arrêté','Le jeu s’est arrêté. Relance-le pour retrouver ta dernière sauvegarde.')
   });
-  await game.startGame();
+  await window.neoliasAudio.start(game);
   clearTimeout(stalled);
   if(!failed){
     el('intro').hidden=true;

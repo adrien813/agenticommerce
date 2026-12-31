@@ -82,3 +82,69 @@ window.neoliasScreen=(()=>{
   return {touch, get full(){return active() || standalone;},toggle,showPage(next){page=next;refresh();}};
 })();
 </script>
+<script>
+'use strict';
+// Web Audio peut continuer même quand le navigateur a gelé la boucle de Godot.
+// Interrompre le contexte directement, sans modifier les volumes de la partie.
+window.neoliasAudio=(()=>{
+  let context, blurred=!document.hasFocus(), away=false, frozen=false, stopped=false;
+  let suspendedByPage=false;
+  const inactive=()=>stopped || away || frozen || blurred || document.hidden;
+  function sync(){
+    if(!context || context.state==='closed') return;
+    if(inactive()){
+      if(suspendedByPage && context.state==='suspended') return;
+      suspendedByPage=true;
+      context.suspend().catch(()=>{});
+    }else if(suspendedByPage || context.state==='interrupted'){
+      suspendedByPage=false;
+      context.resume().catch(()=>{suspendedByPage=true;});
+    }
+  }
+  window.addEventListener('blur',()=>{blurred=true;sync();});
+  window.addEventListener('focus',()=>{blurred=false;sync();});
+  window.addEventListener('pagehide',()=>{away=true;sync();});
+  window.addEventListener('pageshow',()=>{away=false;blurred=!document.hasFocus();sync();});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden) blurred=!document.hasFocus();
+    sync();
+  });
+  document.addEventListener('freeze',()=>{frozen=true;sync();});
+  document.addEventListener('resume',()=>{frozen=false;sync();});
+  // Certains navigateurs exigent un geste après le verrouillage de l'écran.
+  function gesture(){
+    if(document.hidden || !document.hasFocus()) return;
+    blurred=false;
+    if(context && context.state==='suspended') suspendedByPage=true;
+    sync();
+  }
+  for(const name of ['pointerdown','touchend','keydown']) {
+    window.addEventListener(name,gesture,{capture:true,passive:true});
+  }
+  async function start(engine){
+    // Godot 4.8 construit son contexte en interne au démarrage. Restaurer le
+    // constructeur dès sa création, y compris si le démarrage échoue.
+    const key=window.AudioContext?'AudioContext':'webkitAudioContext';
+    const Native=window[key];
+    if(!Native) return engine.startGame();
+    const GameAudio=class extends Native{
+      constructor(...args){
+        super(...args);
+        window[key]=Native;
+        context=this;
+        this.addEventListener('statechange',()=>{
+          if(this.state==='running' && inactive()) sync();
+        });
+        sync();
+      }
+    };
+    try{
+      if(!Reflect.set(window,key,GameAudio)) return engine.startGame();
+      return await engine.startGame();
+    }finally{
+      if(window[key]===GameAudio) window[key]=Native;
+    }
+  }
+  return {start,stop(){stopped=true;sync();}};
+})();
+</script>

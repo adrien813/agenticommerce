@@ -1,19 +1,19 @@
 {
-  "version": "1.0.12",
+  "version": "1.0.13",
   "public": {
     "parts": [
-      "public1012-0.bin",
-      "public1012-1.bin"
+      "public1013-0.bin",
+      "public1013-1.bin"
     ],
-    "size": 47891908,
-    "sha256": "5b6a66444ca11e505207065a503c55e3a62b7d60c9dfb863056a9cb3eda15d69"
+    "size": 47891668,
+    "sha256": "6764cdcfb19ccb0dd8c6a495fb76ba31cdd6458276eec6c8015da3d92d655450"
   },
   "atelier": {
     "parts": [
-      "atelier1012-0.bin"
+      "atelier1013-0.bin"
     ],
-    "size": 47891956,
-    "sha256": "c6c9645b6748786067f17a742b73fac6f5b07b0200b6c0d8982050d4ef7d840b"
+    "size": 47891716,
+    "sha256": "2f7e5f05a3aaeba6d74bcbf5ce8d7a9ea51769d5b4330cee75b62487a14a3df2"
   },
-  "source": "5f8a502db3098a811286cd4aa58f1ef8eb3a2c28"
+  "source": "e2778ed8fad1eb479f73e9da54740490c763e1fc"
 }
